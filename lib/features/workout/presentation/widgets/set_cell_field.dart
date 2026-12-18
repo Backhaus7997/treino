@@ -6,6 +6,7 @@ import '../../../../l10n/app_l10n.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../domain/set_limits.dart';
 import 'bounded_number_formatter.dart';
+import 'keyboard_accessory_bar.dart';
 import 'set_cell_box.dart';
 
 /// Parsea el peso tal como lo tipea el atleta, aceptando coma o punto.
@@ -123,6 +124,16 @@ class _SetCellFieldState extends State<SetCellField> {
       child: TextField(
         controller: widget.controller,
         focusNode: _foco,
+        // Los 20 del default de `TextField` más la barra de accesorio, que
+        // aparece arriba del teclado al enfocar la celda. Sin esto el scroll
+        // automático dejaba la celda tapada por la barra. Ver
+        // [KeyboardAccessoryBar.alturaReservada].
+        scrollPadding: const EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + KeyboardAccessoryBar.alturaReservada,
+        ),
         keyboardType: widget.decimal
             ? const TextInputType.numberWithOptions(decimal: true)
             : TextInputType.number,

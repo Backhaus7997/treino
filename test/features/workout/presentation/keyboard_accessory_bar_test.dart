@@ -279,4 +279,20 @@ void main() {
       expect(find.byType(KeyboardAccessoryBar), findsOneWidget);
     });
   });
+
+  group('alturaReservada', () {
+    // Las celdas reservan este alto en su `scrollPadding` para que el scroll
+    // automático no las deje debajo de la barra. Si la barra crece y la
+    // constante no, la celda vuelve a quedar tapada sin que nada falle.
+    testWidgets('alcanza para la barra con todos sus botones', (tester) async {
+      await _montar(
+        tester,
+        KeyboardAccessoryBar(cell: _celda(onFill: () {}, onNext: () {})),
+      );
+      expect(
+        tester.getSize(find.byType(KeyboardAccessoryBar)).height,
+        lessThanOrEqualTo(KeyboardAccessoryBar.alturaReservada),
+      );
+    });
+  });
 }

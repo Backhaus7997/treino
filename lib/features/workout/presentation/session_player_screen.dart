@@ -1103,7 +1103,16 @@ class _SessionPlayerScreenState extends ConsumerState<SessionPlayerScreen> {
         if (didPop || _isFinalizing || !cargando) return;
         _showAbandonConfirm();
       },
-      child: scaffold,
+      child: Theme.of(context).platform == TargetPlatform.iOS
+          ? _SwipeDesdeElBorde(
+              // En error no hay sesión que proteger: el swipe sale, igual que
+              // el Atrás de Android (ver el comentario del PopScope de arriba).
+              onSwipe: sessionAsync.hasError && !cargando
+                  ? () => Navigator.of(context).maybePop()
+                  : _showAbandonConfirm,
+              child: scaffold,
+            )
+          : scaffold,
     );
   }
 
@@ -3507,6 +3516,73 @@ class _SessionLoadError extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ── _SwipeDesdeElBorde ────────────────────────────────────────────────────────
+
+/// El swipe desde el borde izquierdo de iOS, para el player.
+///
+/// En iOS el player no tenía gesto de atrás: `CupertinoPageRoute` apaga su
+/// swipe cuando la ruta tiene un `PopScope(canPop: false)`
+/// (`ModalRoute.popGestureEnabled`), y el player lo necesita para no salir del
+/// entreno sin confirmar. En Android el gesto existía y abría el diálogo; acá
+/// no pasaba nada. Esta franja devuelve el gesto con el mismo resultado: el
+/// diálogo de abandono, no un pop.
+///
+/// No compite con el swipe de Cupertino porque ése está apagado, y no se come
+/// los taps de lo que queda debajo (la flecha del header vive en esa franja):
+/// sólo reconoce arrastres horizontales y el hit test es `translucent`.
+class _SwipeDesdeElBorde extends StatefulWidget {
+  const _SwipeDesdeElBorde({required this.onSwipe, required this.child});
+
+  final VoidCallback onSwipe;
+  final Widget child;
+
+  @override
+  State<_SwipeDesdeElBorde> createState() => _SwipeDesdeElBordeState();
+}
+
+class _SwipeDesdeElBordeState extends State<_SwipeDesdeElBorde> {
+  /// Ancho de la franja: el mismo de Cupertino (`_kBackGestureWidth`).
+  static const double _anchoFranja = 20;
+
+  /// Cuánto hay que arrastrar, o qué tan rápido, para que cuente. Un roce del
+  /// borde al agarrar el teléfono no tiene que abrir un diálogo.
+  static const double _distanciaMinima = 80;
+  static const double _velocidadMinima = 400;
+
+  double _arrastre = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final franja = _anchoFranja + MediaQuery.paddingOf(context).left;
+    return Stack(
+      children: [
+        widget.child,
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          width: franja,
+          child: GestureDetector(
+            key: const Key('player_swipe_atras_ios'),
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: (_) => _arrastre = 0,
+            onHorizontalDragUpdate: (d) => _arrastre += d.primaryDelta ?? 0,
+            onHorizontalDragEnd: (d) {
+              final velocidad = d.primaryVelocity ?? 0;
+              if (_arrastre >= _distanciaMinima ||
+                  velocidad >= _velocidadMinima) {
+                widget.onSwipe();
+              }
+              _arrastre = 0;
+            },
+            onHorizontalDragCancel: () => _arrastre = 0,
+          ),
+        ),
+      ],
     );
   }
 }
