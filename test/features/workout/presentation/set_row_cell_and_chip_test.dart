@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:treino/app/theme/app_palette.dart';
 import 'package:treino/features/workout/domain/set_enums.dart';
 import 'package:treino/features/workout/domain/set_limits.dart';
+import 'package:treino/features/workout/presentation/widgets/keyboard_accessory_bar.dart';
 import 'package:treino/features/workout/presentation/widgets/set_cell_field.dart';
 import 'package:treino/features/workout/presentation/widgets/set_type_chip.dart';
 import 'package:treino/l10n/app_l10n.dart';
@@ -358,5 +359,32 @@ void main() {
       await tester.pump();
       expect(ultimo, 17.5);
     });
+  });
+
+  // Video de device 2026-12-15: al tocar REPS en «Nueva rutina» el teclado
+  // subía, el scroll esquivaba sólo el teclado y la barra −1 / +1 / SIG. (un
+  // `bottomSheet` que no achica el body) quedaba encima de la celda.
+  testWidgets('SetCellField reserva la barra de accesorio al hacer scroll',
+      (tester) async {
+    const palette = AppPalette.mintMagenta;
+    final ctrl = TextEditingController();
+    addTearDown(ctrl.dispose);
+    await tester.pumpWidget(_host(
+      palette,
+      SizedBox(
+        width: 120,
+        child: SetCellField(
+          controller: ctrl,
+          palette: palette,
+          hint: 'reps',
+          onChanged: (_) {},
+        ),
+      ),
+    ));
+    final campo = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      campo.scrollPadding.bottom,
+      greaterThanOrEqualTo(20 + KeyboardAccessoryBar.alturaReservada),
+    );
   });
 }

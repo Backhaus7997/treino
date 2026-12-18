@@ -230,6 +230,41 @@ class AppTheme {
         letterSpacing: 1.0,
       );
 
+  // Transiciones de página
+  // ---------------------------------------------------------------------------
+
+  /// Android usa [FadeForwardsPageTransitionsBuilder] y NO el default de
+  /// Flutter, `PredictiveBackPageTransitionsBuilder`.
+  ///
+  /// Con el back predictivo (targetSdk 36), cada página arma un observer que
+  /// toma el gesto si su ruta es `isCurrent` en SU navigator. El tope del
+  /// navigator del `ShellRoute` sigue siendo `isCurrent` aunque una ruta
+  /// top-level del raíz lo tape, y `WidgetsBinding` le entrega el gesto a
+  /// TODOS los observers que lo acepten, no al primero.
+  ///
+  /// El síntoma: player de sesión abierto desde el Día 1 de una rutina → gesto
+  /// de atrás → el `PopScope` del player nunca se entera (no es el que hace el
+  /// pop), el gesto saca el Día 1 de abajo y go_router se lleva con él la
+  /// sesión empujada encima. Se sale del entreno sin el diálogo de abandono.
+  /// Con el detalle de ejercicio abierto arriba es peor: un solo gesto saca
+  /// tres pantallas (detalle, player y Día 1).
+  ///
+  /// Sin el builder predictivo nadie toma el gesto, `WidgetsBinding` lo
+  /// convierte en un pop común y go_router lo manda al navigator que de verdad
+  /// está arriba, donde el `PopScope` sí lo intercepta. Las transiciones de
+  /// push/pop no cambian: el builder predictivo ya usaba FadeForwards para
+  /// todo lo que no es el gesto. Lo único que se pierde es la vista previa de
+  /// la pantalla anterior mientras se arrastra.
+  static const PageTransitionsTheme _transiciones = PageTransitionsTheme(
+    builders: <TargetPlatform, PageTransitionsBuilder>{
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+      TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+    },
+  );
+
   // Public factories
   // ---------------------------------------------------------------------------
 
@@ -262,6 +297,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       textTheme: textTheme,
+      pageTransitionsTheme: _transiciones,
       extensions: [palette],
     );
     return _conEstadosDeInteraccion(tema, palette);
@@ -297,6 +333,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       textTheme: textTheme,
+      pageTransitionsTheme: _transiciones,
       extensions: [palette],
     );
     return _conEstadosDeInteraccion(tema, palette);

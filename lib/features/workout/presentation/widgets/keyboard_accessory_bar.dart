@@ -147,6 +147,17 @@ class KeyboardAccessoryBar extends StatelessWidget {
 
   final FocusedSetCell cell;
 
+  /// Lo que la barra tapa arriba del teclado, redondeado para arriba: borde
+  /// (1) + padding (8 + 8) + botones ([_kAltoBoton]) + separación (4) + la
+  /// línea de contexto (~13).
+  ///
+  /// Lo usan las celdas en su `scrollPadding`. El scroll que hace un
+  /// `TextField` al tomar el foco sólo esquiva el teclado: la barra es un
+  /// `bottomSheet`, que se dibuja ENCIMA del body sin achicarlo, así que la
+  /// celda quedaba justo debajo de los botones −1 / +1 / SIG. y el usuario
+  /// tipeaba a ciegas.
+  static const double alturaReservada = 80;
+
   /// Alto de cada botón. Los steppers de antes ya eran 44 y la regla adoptada
   /// en el slice 1 es que ningún target se achica.
   static const double _kAltoBoton = 44;
